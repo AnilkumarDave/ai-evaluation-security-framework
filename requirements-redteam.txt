@@ -1,0 +1,5 @@
+deepteam==1.0.10
+deepeval==4.3.7
+sentry-sdk==2.78.0
+openai==3.69.0
+python-dotenv==1.2.4

@@ -7,6 +7,7 @@ from deepeval.dataset import EvaluationDataset, Golden
 from deepeval.metrics import PromptAlignmentMetric, StepEfficiencyMetric, AnswerRelevancyMetric
 from deepeval.tracing import observe, update_current_trace
 from agent_instrumented import support_agent as _support_agent
+from deepeval.evaluate.configs import AsyncConfig
 
 
 @observe(name="support_agent")
@@ -32,7 +33,14 @@ dataset = EvaluationDataset(goldens = [
 
 ])
 
-for golden in dataset.evals_iterator(metrics = [prompt_alignment,step_efficiency,answer_relevancy]):
+for golden in dataset.evals_iterator(
+    metrics=[
+        prompt_alignment,
+        step_efficiency,
+        answer_relevancy
+    ],
+    async_config=AsyncConfig(run_async=False)
+):
     support_agent(golden.input)
 
 

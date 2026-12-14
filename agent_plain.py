@@ -1,7 +1,7 @@
 """
 agent_plain.py
 ==============
-A simple customer-support agent built with LangChain + Claude.
+A simple customer-support agent built with LangChain + OpenAI.
 No evaluation code anywhere. This is what a developer would write
 if they'd never heard of DeepEval.
 
@@ -13,11 +13,12 @@ It uses Claude to decide which tool to call and to compose the answer.
 """
 
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from langchain.agents import create_agent
+
 
 load_dotenv()
 from langchain_core.tools import tool
-from langchain.agents import create_agent
+from langchain_openai import ChatOpenAI
 
 
 # ---------------------------------------------------------------------------
@@ -60,7 +61,7 @@ def get_refund_policy(category: str) -> str:
 # ---------------------------------------------------------------------------
 # The agent — a LangGraph ReAct agent powered by Claude.
 # ---------------------------------------------------------------------------
-llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0)
+llm = ChatOpenAI(model="gpt-4o", temperature=0)
 
 agent = create_agent(
     model=llm,

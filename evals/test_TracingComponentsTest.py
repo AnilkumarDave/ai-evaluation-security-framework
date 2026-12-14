@@ -7,6 +7,7 @@ from deepeval.dataset import EvaluationDataset, Golden
 from deepeval.metrics import TaskCompletionMetric, ToolCorrectnessMetric
 from deepeval.test_case import ToolCall
 from deepeval.tracing import observe, update_current_trace
+from deepeval.evaluate.configs import AsyncConfig
 
 from agent_instrumented import support_agent as _support_agent
 
@@ -38,6 +39,9 @@ dataSet = EvaluationDataset(goldens= [
 ])
 
 
-for golden in dataSet.evals_iterator(metrics =[task_completion,tool_correctness]):
+for golden in dataSet.evals_iterator(
+    metrics=[task_completion, tool_correctness],
+    async_config=AsyncConfig(run_async=False)
+):
     support_agent(golden.input)
 

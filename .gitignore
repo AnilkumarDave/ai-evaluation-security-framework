@@ -8,3 +8,6 @@ __pycache__/
 .DS_Store
 .idea/
 .claude/settings.local.json
+
+.venv312/
+.deepteam/

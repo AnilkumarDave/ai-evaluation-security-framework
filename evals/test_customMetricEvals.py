@@ -8,6 +8,7 @@ from deepeval.metrics import GEval
 from deepeval.test_case import SingleTurnParams
 from deepeval.tracing import observe, update_current_trace
 from agent_instrumented import support_agent as _support_agent
+from deepeval.evaluate.configs import AsyncConfig
 
 
 @observe(name="support_agent")
@@ -35,12 +36,20 @@ correctness = GEval(
         SingleTurnParams.ACTUAL_OUTPUT  ])
 
 
-dataset = EvaluationDataset(goldens = [
-    Golden(input = "Where is my order ORD-1042?",
-           expected_output= "order ORD-1042 is shipped and will arrive by May 13th")
+dataset = EvaluationDataset(goldens=[
+    Golden(
+        input="Where is my order ORD-1042?",
+        expected_output=(
+            "Order ORD-1042 is shipped and "
+            "is expected to arrive on May 13, 2026."
+        )
+    )
 ])
 
-for golden in dataset.evals_iterator(metrics=[correctness]):
+for golden in dataset.evals_iterator(
+    metrics=[correctness],
+    async_config=AsyncConfig(run_async=False)
+):
     support_agent(golden.input)
 
 

@@ -14,7 +14,7 @@ import os
 import sys
 
 from dotenv import load_dotenv
-from langchain_anthropic import ChatAnthropic
+from langchain_openai import ChatOpenAI
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
 load_dotenv()
@@ -25,6 +25,7 @@ from langchain.agents import create_agent
 from deepeval.integrations.langchain import CallbackHandler
 from deepeval.tracing import observe
 from deepeval.tracing.context import update_current_trace
+from deepeval.test_case import ToolCall
 
 # ---------------------------------------------------------------------------
 # Same fake data as agent_plain.py.
@@ -66,7 +67,7 @@ def get_refund_policy(category: str) -> str:
 # ---------------------------------------------------------------------------
 # Same agent as agent_plain.py.
 # ---------------------------------------------------------------------------
-llm = ChatAnthropic(model="claude-sonnet-4-6", temperature=0)
+llm = ChatOpenAI(model="gpt-4o", temperature=0)
 
 # Load one extra tool from the MCP server at startup and merge it in.
 _mcp_tools = asyncio.run(
@@ -95,17 +96,41 @@ agent = create_agent(
 # as a DeepEval span automatically. No per-function decoration needed for
 # anything LangChain owns.
 deepeval_callback = CallbackHandler()
+_agent_runner = asyncio.Runner()
 
 
-@observe()  # ADDED: ensures update_current_trace has an active trace
+@observe()
 def support_agent(user_input: str) -> str:
-    """Run the agent on a user message and return the final reply."""
-    result = asyncio.run(agent.ainvoke(
-        {"messages": [{"role": "user", "content": user_input}]},
-        config={"callbacks": [deepeval_callback]},
-    ))
+    """Run the agent and return the final reply."""
+
+    result = _agent_runner.run(
+        agent.ainvoke(
+            {"messages": [
+                {"role": "user", "content": user_input}
+            ]},
+            config={"callbacks": [deepeval_callback]},
+        )
+    )
+
     reply = result["messages"][-1].content
-    update_current_trace(output=reply)
+
+    tools_called = []
+
+    for message in result["messages"]:
+        for tool_call in getattr(message, "tool_calls", []):
+            tools_called.append(
+                ToolCall(
+                    name=tool_call["name"],
+                    input_parameters=tool_call["args"]
+                )
+            )
+
+    update_current_trace(
+        input=user_input,
+        output=reply,
+        tools_called=tools_called
+    )
+
     return reply
 
 
